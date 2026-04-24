@@ -1,0 +1,390 @@
+:root {
+  color: #1d2424;
+  background: #f5f7f4;
+  font-family:
+    Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+    sans-serif;
+  font-synthesis: none;
+  line-height: 1.5;
+  text-rendering: optimizeLegibility;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-width: 320px;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+}
+
+.appShell {
+  min-height: 100vh;
+  padding: 20px;
+}
+
+.workspace {
+  display: grid;
+  grid-template-columns: minmax(320px, 420px) minmax(0, 1fr);
+  gap: 18px;
+  min-height: calc(100vh - 40px);
+}
+
+.controlPane,
+.resultsPane {
+  border: 1px solid #d8ded7;
+  background: #fffefb;
+  box-shadow: 0 18px 42px rgba(41, 54, 48, 0.08);
+}
+
+.controlPane {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 18px;
+  border-radius: 8px;
+}
+
+.resultsPane {
+  overflow: auto;
+  padding: 22px;
+  border-radius: 8px;
+}
+
+.centered {
+  display: grid;
+  place-content: center;
+  gap: 12px;
+  color: #65706b;
+  text-align: center;
+}
+
+.appHeader,
+.panelHeader,
+.resultHeader,
+.sectionHeader,
+.statusPill,
+label {
+  display: flex;
+  align-items: center;
+}
+
+.appHeader {
+  gap: 12px;
+  padding-bottom: 8px;
+}
+
+.brandMark {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 8px;
+  background: #183b35;
+  color: #f6fff9;
+}
+
+h1,
+h2,
+h3,
+p {
+  margin: 0;
+}
+
+h1 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+h2 {
+  font-size: 1rem;
+}
+
+h3 {
+  font-size: 0.95rem;
+}
+
+.appHeader p,
+.resultHeader p,
+.metric small,
+.fileMeta small {
+  color: #69736e;
+  font-size: 0.82rem;
+}
+
+.panel {
+  display: grid;
+  gap: 12px;
+  padding: 14px;
+  border: 1px solid #e4e8e0;
+  border-radius: 8px;
+  background: #fbfcf8;
+}
+
+.panelHeader,
+.resultHeader,
+.sectionHeader {
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.sectionHeader {
+  justify-content: flex-start;
+  margin-top: 22px;
+  margin-bottom: 10px;
+  color: #244d45;
+}
+
+.fieldGroup {
+  display: grid;
+  gap: 7px;
+}
+
+label {
+  gap: 7px;
+  color: #273330;
+  font-size: 0.9rem;
+  font-weight: 700;
+}
+
+input,
+textarea {
+  width: 100%;
+  border: 1px solid #cbd3cc;
+  border-radius: 6px;
+  background: #ffffff;
+  color: #1d2424;
+  outline: none;
+}
+
+input {
+  min-height: 40px;
+  padding: 0 11px;
+}
+
+textarea {
+  min-height: 150px;
+  resize: vertical;
+  padding: 11px;
+}
+
+input:focus,
+textarea:focus {
+  border-color: #2d8a73;
+  box-shadow: 0 0 0 3px rgba(45, 138, 115, 0.16);
+}
+
+.iconButton,
+.primaryButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border: 0;
+  cursor: pointer;
+}
+
+.iconButton {
+  width: 36px;
+  height: 36px;
+  border-radius: 6px;
+  background: #e8f2ec;
+  color: #1f5f50;
+}
+
+.iconButton:hover {
+  background: #d8eadf;
+}
+
+.iconButton input {
+  display: none;
+}
+
+.iconButton.muted {
+  flex: 0 0 auto;
+  background: #f1f0eb;
+  color: #6b6f68;
+}
+
+.fileList {
+  display: grid;
+  gap: 8px;
+  max-height: 230px;
+  overflow: auto;
+}
+
+.fileRow {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) 36px;
+  gap: 10px;
+  align-items: center;
+  padding: 10px;
+  border: 1px solid #e2e5df;
+  border-radius: 6px;
+  background: #ffffff;
+}
+
+.fileMeta {
+  display: grid;
+  min-width: 0;
+}
+
+.fileMeta span,
+.metric strong,
+.barLabel span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.emptyState {
+  display: grid;
+  place-items: center;
+  min-height: 86px;
+  border: 1px dashed #cfd8d1;
+  border-radius: 6px;
+  color: #69736e;
+}
+
+.primaryButton {
+  gap: 8px;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 6px;
+  background: #244d45;
+  color: #ffffff;
+  font-weight: 800;
+}
+
+.primaryButton:disabled {
+  cursor: not-allowed;
+  background: #aeb8b2;
+}
+
+.statusPill {
+  gap: 7px;
+  padding: 7px 10px;
+  border-radius: 999px;
+  background: #e8f2ec;
+  color: #1f5f50;
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.statsGrid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 16px;
+}
+
+.metric {
+  display: grid;
+  gap: 3px;
+  min-width: 0;
+  padding: 12px;
+  border: 1px solid #e4e8e0;
+  border-radius: 6px;
+  background: #fbfcf8;
+}
+
+.bars {
+  display: grid;
+  gap: 14px;
+}
+
+.barRow {
+  display: grid;
+  gap: 6px;
+}
+
+.barLabel {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 0.92rem;
+}
+
+.barTrack {
+  height: 12px;
+  overflow: hidden;
+  border-radius: 999px;
+  background: #e7ebe5;
+}
+
+.barFill {
+  height: 100%;
+  border-radius: inherit;
+  background: #2d8a73;
+}
+
+.aiOutput,
+.rawJson pre {
+  overflow: auto;
+  max-width: 100%;
+  padding: 14px;
+  border: 1px solid #e1e5df;
+  border-radius: 6px;
+  background: #202624;
+  color: #f7fff9;
+  white-space: pre-wrap;
+}
+
+.rawJson {
+  margin-top: 18px;
+}
+
+.rawJson summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  color: #244d45;
+  font-weight: 800;
+}
+
+.loader {
+  width: 34px;
+  height: 34px;
+  margin: 0 auto;
+  border: 4px solid #d8ded7;
+  border-top-color: #2d8a73;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+
+.errorBadge {
+  max-width: 560px;
+  padding: 12px 14px;
+  border: 1px solid #efb4a6;
+  border-radius: 6px;
+  background: #fff3ef;
+  color: #94351f;
+  text-align: left;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 900px) {
+  .appShell {
+    padding: 12px;
+  }
+
+  .workspace {
+    grid-template-columns: 1fr;
+    min-height: auto;
+  }
+
+  .statsGrid {
+    grid-template-columns: 1fr;
+  }
+}

@@ -1,0 +1,136 @@
+from __future__ import annotations
+
+import re
+from dataclasses import dataclass
+from typing import Any
+
+from llmSHAP.llm.llm_interface import LLMInterface
+
+
+FILE_BLOCK_PATTERN = re.compile(
+    r"--- FILE: (?P<name>.+?) ---\n(?P<content>.*?)(?=\n--- FILE: |\Z)",
+    re.DOTALL,
+)
+INSTRUCTION_PATTERN = re.compile(
+    r"Instruction:\n(?P<instruction>.*?)(?:\n\nProject files:|\Z)",
+    re.DOTALL,
+)
+
+
+@dataclass(frozen=True)
+class PromptFile:
+    name: str
+    content: str
+
+
+class OpenAIAPIKeyLLM(LLMInterface):
+    def __init__(self, api_key: str, model_name: str, max_tokens: int = 700) -> None:
+        try:
+            from openai import OpenAI
+        except ImportError as exc:
+            raise RuntimeError("The OpenAI client is not installed in this backend image.") from exc
+
+        self.client = OpenAI(api_key=api_key, max_retries=1, timeout=90.0)
+        self.model_name = model_name
+        self.max_tokens = max_tokens
+
+    def generate(
+        self,
+        prompt: Any,
+        tools: list[Any] | None = None,
+        images: list[Any] | None = None,
+    ) -> str:
+        response = self.client.responses.create(
+            model=self.model_name,
+            input=prompt,
+            max_output_tokens=self.max_tokens,
+        )
+        return response.output_text or ""
+
+
+class LocalHeuristicLLM(LLMInterface):
+    """Deterministic local backend for demos, tests, and blank API-key runs."""
+
+    def __init__(self, model_name: str = "local-heuristic") -> None:
+        self.model_name = model_name
+
+    def generate(
+        self,
+        prompt: Any,
+        tools: list[Any] | None = None,
+        images: list[Any] | None = None,
+    ) -> str:
+        content = _prompt_to_text(prompt)
+        files = extract_prompt_files(content)
+        instruction = extract_instruction(content)
+        if not files:
+            return "No files were available for this coalition."
+
+        ranked = sorted(
+            ((file.name, score_file(file.name, file.content)) for file in files),
+            key=lambda item: item[1],
+            reverse=True,
+        )
+        top_file, top_score = ranked[0]
+        lines = [
+            "Local heuristic analysis because no API key was supplied.",
+            f"Instruction focus: {instruction or 'Analyze test and file impact.'}",
+            f"The strongest signal is {top_file} with score {top_score:.1f}.",
+            "Ranked evidence:",
+        ]
+        for index, (name, score) in enumerate(ranked, start=1):
+            lines.append(f"{index}. {name}: {score:.1f}")
+        return "\n".join(lines)
+
+
+def create_llm(api_key: str | None, model_name: str) -> LLMInterface:
+    if api_key and api_key.strip():
+        return OpenAIAPIKeyLLM(api_key=api_key.strip(), model_name=model_name)
+    return LocalHeuristicLLM()
+
+
+def extract_prompt_files(prompt_text: str) -> list[PromptFile]:
+    return [
+        PromptFile(name=match.group("name").strip(), content=match.group("content").strip())
+        for match in FILE_BLOCK_PATTERN.finditer(prompt_text)
+    ]
+
+
+def extract_instruction(prompt_text: str) -> str:
+    match = INSTRUCTION_PATTERN.search(prompt_text)
+    if not match:
+        return ""
+    return " ".join(match.group("instruction").split())
+
+
+def score_file(filename: str, content: str) -> float:
+    lower_name = filename.lower()
+    lower_content = content.lower()
+    lines = max(1, content.count("\n") + 1)
+
+    score = min(lines, 80) * 0.25
+    if "test" in lower_name or "spec" in lower_name:
+        score += 16
+    if lower_name.startswith(("test_", "spec_")):
+        score += 8
+    score += 5 * len(re.findall(r"\bdef\s+test_", content))
+    score += 4 * len(re.findall(r"\bassert\b", content))
+    score += 3 * len(re.findall(r"\b(describe|it|test)\s*\(", content))
+    score += 3 * sum(lower_content.count(term) for term in ("fixture", "mock", "monkeypatch"))
+    score += 2 * sum(lower_content.count(term) for term in ("client", "api", "auth", "database", "db"))
+    score += 1.5 * sum(lower_content.count(term) for term in ("failure", "edge", "regression", "integration"))
+    return max(score, 1.0)
+
+
+def _prompt_to_text(prompt: Any) -> str:
+    if isinstance(prompt, str):
+        return prompt
+    if isinstance(prompt, list):
+        chunks: list[str] = []
+        for message in prompt:
+            if isinstance(message, dict):
+                value = message.get("content", "")
+                if isinstance(value, str):
+                    chunks.append(value)
+        return "\n\n".join(chunks)
+    return str(prompt)

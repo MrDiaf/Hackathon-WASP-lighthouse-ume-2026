@@ -11,7 +11,7 @@ The project should be built with a simple and maintainable setup.
 ### Required
 - React
 - Python
-- Docker
+- Develop in Docker
 - `README.md`
 - Basic documentation for setup and usage
 
