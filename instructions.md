@@ -22,11 +22,9 @@ The project should be built with a simple and maintainable setup.
 Example optional commands:
 
 ```bash
-make install
-make run
-make test
 make docker-build
 make docker-run
+make docker-stop
 ```
 
 ---
