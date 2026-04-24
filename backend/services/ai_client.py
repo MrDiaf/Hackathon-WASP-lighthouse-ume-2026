@@ -12,7 +12,7 @@ FILE_BLOCK_PATTERN = re.compile(
     re.DOTALL,
 )
 INSTRUCTION_PATTERN = re.compile(
-    r"Instruction:\n(?P<instruction>.*?)(?:\n\nProject files:|\Z)",
+    r"(?:User prompt|Instruction):\n(?P<instruction>.*?)(?:\n\n(?:Files|Project files):|\Z)",
     re.DOTALL,
 )
 
@@ -63,8 +63,24 @@ class LocalHeuristicLLM(LLMInterface):
         content = _prompt_to_text(prompt)
         files = extract_prompt_files(content)
         instruction = extract_instruction(content)
+        if _is_missing_prompt(instruction):
+            if not files:
+                return "No user prompt or uploaded files were available for this sampled input."
+            filenames = ", ".join(file.name for file in files)
+            return f"No user prompt was available. Uploaded files included: {filenames}."
+
+        recipe_subject = _recipe_subject(instruction)
+        if recipe_subject:
+            return (
+                f"Here is a simple {recipe_subject} recipe:\n"
+                "1. Whisk 1 cup flour, 2 tablespoons sugar, 2 teaspoons baking powder, and a pinch of salt.\n"
+                "2. Add 1 cup milk, 1 egg, and 2 tablespoons melted butter, then stir until just combined.\n"
+                "3. Cook small rounds on a lightly buttered pan over medium heat until bubbles form.\n"
+                "4. Flip once, cook until golden, and serve with syrup or fruit."
+            )
+
         if not files:
-            return "No files were available for this coalition."
+            return f"I can answer the prompt, but no uploaded files were included.\n\nPrompt: {instruction}"
 
         ranked = sorted(
             ((file.name, score_file(file.name, file.content)) for file in files),
@@ -73,10 +89,9 @@ class LocalHeuristicLLM(LLMInterface):
         )
         top_file, top_score = ranked[0]
         lines = [
-            "Local heuristic analysis because no API key was supplied.",
-            f"Instruction focus: {instruction or 'Analyze test and file impact.'}",
-            f"The strongest signal is {top_file} with score {top_score:.1f}.",
-            "Ranked evidence:",
+            f"Prompt: {instruction}",
+            f"The strongest file signal is {top_file} with score {top_score:.1f}.",
+            "Files considered:",
         ]
         for index, (name, score) in enumerate(ranked, start=1):
             lines.append(f"{index}. {name}: {score:.1f}")
@@ -101,6 +116,19 @@ def extract_instruction(prompt_text: str) -> str:
     if not match:
         return ""
     return " ".join(match.group("instruction").split())
+
+
+def _is_missing_prompt(instruction: str) -> bool:
+    return not instruction or instruction.startswith("[No user prompt included")
+
+
+def _recipe_subject(instruction: str) -> str:
+    lowered = instruction.lower()
+    if "recipe" not in lowered:
+        return ""
+    if "pancake" in lowered:
+        return "pancake"
+    return "dish"
 
 
 def score_file(filename: str, content: str) -> float:

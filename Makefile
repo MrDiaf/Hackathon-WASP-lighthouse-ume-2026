@@ -11,11 +11,13 @@ docker-stop: local-stop
 
 local-stop:
 	@if [ -f /tmp/ghost-test-catcher-backend.pid ]; then \
-		kill "$$(cat /tmp/ghost-test-catcher-backend.pid)" 2>/dev/null || true; \
+		pid="$$(cat /tmp/ghost-test-catcher-backend.pid)"; \
+		kill -TERM "-$$pid" 2>/dev/null || kill "$$pid" 2>/dev/null || true; \
 		rm -f /tmp/ghost-test-catcher-backend.pid; \
 	fi
 	@if [ -f /tmp/ghost-test-catcher-frontend.pid ]; then \
-		kill "$$(cat /tmp/ghost-test-catcher-frontend.pid)" 2>/dev/null || true; \
+		pid="$$(cat /tmp/ghost-test-catcher-frontend.pid)"; \
+		kill -TERM "-$$pid" 2>/dev/null || kill "$$pid" 2>/dev/null || true; \
 		rm -f /tmp/ghost-test-catcher-frontend.pid; \
 	fi
 

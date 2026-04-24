@@ -1,12 +1,13 @@
 # Ghost Test Catcher
 
-Ghost Test Catcher is a Docker-first React + Python prototype for finding which uploaded tests or code files have the largest behavioral impact. The backend uses the local `llmSHAP` checkout as the analysis foundation: each uploaded file becomes one `DataHandler` feature, and `ShapleyAttribution` estimates file importance from model outputs.
+Ghost Test Catcher is a Docker-first React + Python prototype for finding which uploaded prompts, tests, or code files have the largest effect on the model output. The backend uses the local `llmSHAP` checkout as the analysis foundation: the prompt and each uploaded file become `DataHandler` features, and `ShapleyAttribution` estimates input importance from model outputs.
 
 ## What Is Included
 
 - React/Vite frontend with API key, model, prompt, file upload, ranked weights, chart, AI output, and raw JSON.
 - FastAPI backend with `POST /analyze` multipart upload support.
-- llmSHAP integration using `DataHandler`, a custom file prompt codec, and `ShapleyAttribution`.
+- llmSHAP integration using `DataHandler`, a prompt/files codec, and `ShapleyAttribution`.
+- Prompt influence is measured alongside file influence, so unrelated prompts can dominate the attribution.
 - Local heuristic model fallback when no API key is supplied, so the app and tests work offline.
 - Docker, `docker-compose`, Makefile helpers, and backend tests.
 
@@ -19,7 +20,7 @@ The local `llmSHAP` README and tutorial show four moving parts:
 - `LLMInterface`: supplies the model backend.
 - `ShapleyAttribution`: runs the coalition analysis and returns `output` plus an attribution map.
 
-For small uploads the backend uses exact Shapley enumeration. For larger uploads it switches to llmSHAP's counterfactual sampler to avoid an expensive number of LLM calls.
+For small uploads the backend uses exact Shapley enumeration. For larger uploads it switches to llmSHAP's counterfactual sampler to avoid an expensive number of LLM calls. The AI output itself is just the answer to the user prompt with the uploaded files; llmSHAP only provides the statistics and weights around that output.
 
 ## Run With Docker
 
@@ -51,7 +52,7 @@ make local-stop
 2. Add an API key for live OpenAI-backed analysis, or leave it blank for local heuristic analysis.
 3. Upload one or more text/code files.
 4. Write the analysis prompt.
-5. Run the analysis and review weights, statistics, AI output, and raw JSON.
+5. Run the analysis and review prompt/file weights, statistics, AI output, and raw JSON.
 
 Supported files include `.py`, `.js`, `.ts`, `.tsx`, `.jsx`, `.md`, `.txt`, `.json`, `.yaml`, `.yml`, `.toml`, `.css`, `.html`, `.go`, `.rs`, `.rb`, `.java`, `.php`, `.sh`, `.sql`, `.ini`, and `.cfg`.
 
@@ -74,13 +75,17 @@ Example response:
 {
   "ai_output": "...",
   "statistics": {
+    "total_inputs_analyzed": 3,
     "total_files_analyzed": 2,
+    "most_important_input": "Prompt",
     "most_important_file": "test_auth.py",
+    "prompt_weight": 0.41,
     "analysis_mode": "exact_shapley"
   },
   "weights": [
-    { "file": "test_auth.py", "weight": 0.72, "signed_score": 0.33 },
-    { "file": "utils.py", "weight": 0.28, "signed_score": 0.13 }
+    { "label": "Prompt", "kind": "prompt", "weight": 0.41, "signed_score": 0.22 },
+    { "label": "test_auth.py", "kind": "file", "weight": 0.37, "signed_score": 0.2 },
+    { "label": "utils.py", "kind": "file", "weight": 0.22, "signed_score": 0.12 }
   ]
 }
 ```
