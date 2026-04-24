@@ -19,6 +19,8 @@ PROMPT_FEATURE_KEY = "__user_prompt__"
 
 @dataclass(frozen=True)
 class AnalysisConfig:
+    """Runtime knobs accepted by the /analyze endpoint."""
+
     model: str = DEFAULT_MODEL
     max_exact_files: int = 4
     num_threads: int = 4
@@ -26,6 +28,8 @@ class AnalysisConfig:
 
 @dataclass(frozen=True)
 class AnalysisFeature:
+    """One llmSHAP feature: either the user prompt or one uploaded file."""
+
     key: str
     label: str
     kind: str
@@ -33,7 +37,11 @@ class AnalysisFeature:
 
 
 class PromptAndFilesCodec(PromptCodec):
-    """Builds normal task prompts while llmSHAP samples prompt/file features."""
+    """Build normal task prompts while llmSHAP samples prompt/file features.
+
+    The model is asked to answer the user's task directly. Attribution remains
+    outside the answer and is computed by llmSHAP from repeated sampled calls.
+    """
 
     def build_prompt(self, data_handler: DataHandler, indexes: Any) -> list[dict[str, str]]:
         selected = data_handler.get_data(indexes, mask=False)
@@ -51,6 +59,8 @@ class PromptAndFilesCodec(PromptCodec):
         if not user_prompt:
             user_prompt = "[No user prompt included in this attribution sample.]"
 
+        # These placeholder strings make missing sampled features visible to
+        # the model without telling it to explain the attribution process.
         return [
             {
                 "role": "system",
@@ -80,6 +90,7 @@ def analyze_files(
     api_key: str | None = None,
     config: AnalysisConfig | None = None,
 ) -> dict[str, Any]:
+    """Run the AI request and llmSHAP attribution for prompt + file inputs."""
     if not files:
         raise ValueError("Upload at least one file to analyze.")
     if not prompt.strip():
@@ -93,6 +104,8 @@ def analyze_files(
 
     data_handler = DataHandler(feature_data)
     prompt_codec = PromptAndFilesCodec()
+    # Exact Shapley grows quickly with each extra feature. For larger uploads,
+    # switch to llmSHAP's faster counterfactual sampler.
     sampler = None if len(features) <= exact_limit else CounterfactualSampler()
     analysis_mode = "exact_shapley" if sampler is None else "counterfactual_fast"
     uses_api_key = bool(api_key and api_key.strip())
@@ -109,6 +122,8 @@ def analyze_files(
         num_threads=num_threads,
     ).attribution()
 
+    # llmSHAP returns scores by feature key; the frontend needs stable labels
+    # and kinds so it can show prompt-vs-file influence clearly.
     raw_scores = {
         feature.key: float(attribution.attribution.get(feature.key, {}).get("score", 0.0))
         for feature in features
@@ -147,6 +162,7 @@ def analyze_files(
 
 
 def _build_features(files: list[ParsedFile], prompt: str) -> list[AnalysisFeature]:
+    """Represent the prompt and every uploaded file as llmSHAP features."""
     return [
         AnalysisFeature(
             key=PROMPT_FEATURE_KEY,
@@ -167,6 +183,7 @@ def _build_features(files: list[ParsedFile], prompt: str) -> list[AnalysisFeatur
 
 
 def _normalize_scores(features: list[AnalysisFeature], raw_scores: dict[str, float]) -> list[dict[str, float | str]]:
+    """Convert signed attribution scores into display-friendly weights."""
     total = sum(abs(score) for score in raw_scores.values())
     if total > 0:
         return [
@@ -200,6 +217,7 @@ def _normalize_scores(features: list[AnalysisFeature], raw_scores: dict[str, flo
 
 
 def _fallback_feature_score(feature: AnalysisFeature) -> float:
+    """Fallback weights for the rare case where llmSHAP scores sum to zero."""
     if feature.kind == "prompt":
         word_count = len(feature.content.split())
         return max(1.0, min(word_count, 100) * 0.5)

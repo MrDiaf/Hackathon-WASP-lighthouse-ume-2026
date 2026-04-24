@@ -26,6 +26,8 @@ export default function App() {
     setLoading(true);
     setError("");
     try {
+      // The backend returns both the normal AI answer and the llmSHAP metadata
+      // that explains which inputs influenced that answer.
       const payload = await analyzeFiles({ apiKey, files, prompt, model });
       setResult(payload);
     } catch (analysisError) {

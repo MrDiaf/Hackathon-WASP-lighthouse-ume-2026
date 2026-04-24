@@ -11,6 +11,8 @@ FILE_BLOCK_PATTERN = re.compile(
     r"--- FILE: (?P<name>.+?) ---\n(?P<content>.*?)(?=\n--- FILE: |\Z)",
     re.DOTALL,
 )
+# The local fallback reads the same prompt format produced by
+# PromptAndFilesCodec. Real OpenAI calls do not depend on these regexes.
 INSTRUCTION_PATTERN = re.compile(
     r"(?:User prompt|Instruction):\n(?P<instruction>.*?)(?:\n\n(?:Files|Project files):|\Z)",
     re.DOTALL,
@@ -24,6 +26,8 @@ class PromptFile:
 
 
 class OpenAIAPIKeyLLM(LLMInterface):
+    """llmSHAP-compatible wrapper around the OpenAI Responses API."""
+
     def __init__(self, api_key: str, model_name: str, max_tokens: int = 700) -> None:
         try:
             from openai import OpenAI
@@ -49,7 +53,12 @@ class OpenAIAPIKeyLLM(LLMInterface):
 
 
 class LocalHeuristicLLM(LLMInterface):
-    """Deterministic local backend for demos, tests, and blank API-key runs."""
+    """Deterministic local backend for demos, tests, and blank API-key runs.
+
+    This is intentionally simple. It lets the app demonstrate attribution
+    behavior without paid model calls, but it should not be read as real LLM
+    behavior.
+    """
 
     def __init__(self, model_name: str = "local-heuristic") -> None:
         self.model_name = model_name
@@ -71,6 +80,8 @@ class LocalHeuristicLLM(LLMInterface):
 
         recipe_subject = _recipe_subject(instruction)
         if recipe_subject:
+            # A recipe prompt is useful for testing that prompt influence can
+            # dominate unrelated code files.
             return (
                 f"Here is a simple {recipe_subject} recipe:\n"
                 "1. Whisk 1 cup flour, 2 tablespoons sugar, 2 teaspoons baking powder, and a pinch of salt.\n"
@@ -99,6 +110,7 @@ class LocalHeuristicLLM(LLMInterface):
 
 
 def create_llm(api_key: str | None, model_name: str) -> LLMInterface:
+    """Use a real model when possible, otherwise fall back to local mode."""
     if api_key and api_key.strip():
         return OpenAIAPIKeyLLM(api_key=api_key.strip(), model_name=model_name)
     return LocalHeuristicLLM()
@@ -132,6 +144,7 @@ def _recipe_subject(instruction: str) -> str:
 
 
 def score_file(filename: str, content: str) -> float:
+    """Small deterministic signal used only by the local fallback model."""
     lower_name = filename.lower()
     lower_content = content.lower()
     lines = max(1, content.count("\n") + 1)

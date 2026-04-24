@@ -78,6 +78,7 @@ export function ResultsView({ result, loading, error }) {
         <h3>AI output</h3>
       </div>
       <article className="aiOutput markdownBody">
+        {/* skipHtml keeps model output from injecting raw HTML into the app. */}
         <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
           {result.ai_output || ""}
         </ReactMarkdown>

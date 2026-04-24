@@ -12,6 +12,8 @@ from services.shap_analyzer import AnalysisConfig, DEFAULT_MODEL, analyze_files
 
 app = FastAPI(title="Ghost Test Catcher API", version="0.1.0")
 
+# Keep CORS configurable so Docker, local dev, and future hosted frontends can
+# use the same application code.
 allowed_origins = [
     origin.strip()
     for origin in os.getenv("FRONTEND_ORIGIN", "http://localhost:5173,http://127.0.0.1:5173").split(",")
@@ -41,6 +43,7 @@ async def analyze(
     max_exact_files: Annotated[int, Form()] = 4,
     num_threads: Annotated[int, Form()] = 4,
 ) -> dict:
+    """Analyze one prompt plus uploaded files and return output + weights."""
     try:
         parsed_files = await parse_uploads(files)
         return analyze_files(

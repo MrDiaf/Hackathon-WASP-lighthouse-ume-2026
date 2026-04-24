@@ -5,10 +5,12 @@ export async function analyzeFiles({ apiKey, files, prompt, model }) {
   body.append("api_key", apiKey);
   body.append("prompt", prompt);
   body.append("model", model || "gpt-4o-mini");
+  // FastAPI expects repeated `files` fields for multipart uploads.
   files.forEach((file) => body.append("files", file));
 
   const response = await fetch(`${API_URL}/analyze`, {
     method: "POST",
+    // Do not set Content-Type manually; the browser adds the multipart boundary.
     body,
   });
 

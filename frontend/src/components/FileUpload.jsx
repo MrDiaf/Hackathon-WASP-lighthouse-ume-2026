@@ -4,6 +4,7 @@ export function FileUpload({ files, onFilesChange }) {
   function handleSelect(event) {
     const selected = Array.from(event.target.files || []);
     onFilesChange([...files, ...selected]);
+    // Reset the native input so selecting the same file again still fires.
     event.target.value = "";
   }
 

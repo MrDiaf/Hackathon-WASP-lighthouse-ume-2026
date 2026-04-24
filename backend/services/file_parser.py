@@ -10,6 +10,8 @@ from fastapi import UploadFile
 MAX_FILE_SIZE_BYTES = 512 * 1024
 MAX_FILES = 12
 
+# Keep the upload surface intentionally small: llmSHAP works on readable text
+# chunks here, not arbitrary binary assets.
 ALLOWED_EXTENSIONS = {
     ".cfg",
     ".css",
@@ -38,6 +40,8 @@ ALLOWED_EXTENSIONS = {
 
 @dataclass(frozen=True)
 class ParsedFile:
+    """Normalized text file passed from the upload layer to the analyzer."""
+
     name: str
     content: str
     size_bytes: int
@@ -45,6 +49,7 @@ class ParsedFile:
 
 
 async def parse_uploads(files: Iterable[UploadFile]) -> list[ParsedFile]:
+    """Validate uploaded files and decode them into safe text payloads."""
     uploads = list(files)
     if not uploads:
         raise ValueError("Upload at least one readable source or test file.")
@@ -70,6 +75,8 @@ async def parse_uploads(files: Iterable[UploadFile]) -> list[ParsedFile]:
         if _looks_binary(text):
             raise ValueError(f"{filename} looks like a binary file.")
 
+        # Duplicate basenames are common when users upload files from different
+        # folders; llmSHAP feature keys still need to stay unique.
         name = _unique_name(filename, seen_names)
         parsed.append(
             ParsedFile(
@@ -84,6 +91,7 @@ async def parse_uploads(files: Iterable[UploadFile]) -> list[ParsedFile]:
 
 
 def _safe_filename(filename: str | None) -> str:
+    """Drop directory components so uploaded paths cannot affect local paths."""
     name = PurePath(filename or "uploaded.txt").name.strip()
     if not name:
         return "uploaded.txt"
@@ -103,6 +111,7 @@ def _unique_name(filename: str, seen_names: dict[str, int]) -> str:
 
 
 def _looks_binary(text: str) -> bool:
+    """Detect obvious binary uploads after UTF-8 replacement decoding."""
     if "\x00" in text:
         return True
     if not text:
