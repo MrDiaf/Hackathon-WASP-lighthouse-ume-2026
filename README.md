@@ -11,6 +11,47 @@ Ghost Test Catcher is a Docker-first React + Python prototype for finding which 
 - Local heuristic model fallback when no API key is supplied, so the app and tests work offline.
 - Docker, `docker-compose`, Makefile helpers, and backend tests.
 
+## Requirements
+
+### System Requirements
+
+- Docker.
+- `docker-compose` v1, used by the current Makefile commands.
+- `make`, optional but recommended.
+- A local `llmSHAP/` checkout in the repository root. The backend installs it in editable mode from `backend/requirements.txt`.
+
+### Optional Requirements
+
+- OpenAI API key for live model-backed analysis.
+- Python 3.12 and Node 22 if running outside Docker.
+
+### Backend Dependencies
+
+- Python 3.12 Docker image.
+- FastAPI for the API server.
+- Uvicorn for local development serving.
+- `python-multipart` for file uploads.
+- llmSHAP with the `openai` extra.
+- Pytest and HTTPX for backend tests.
+
+### Frontend Dependencies
+
+- React 19.
+- Vite 7.
+- Lucide React for icons.
+- `react-markdown` and `remark-gfm` for rendering AI output.
+
+### Upload Requirements
+
+- At least one uploaded text/code file is required.
+- Maximum file count is 12 per request.
+- Maximum file size is 512 KB per file.
+- Supported file extensions: `.py`, `.js`, `.jsx`, `.ts`, `.tsx`, `.md`, `.txt`, `.json`, `.yaml`, `.yml`, `.toml`, `.css`, `.html`, `.go`, `.rs`, `.rb`, `.java`, `.php`, `.sh`, `.sql`, `.ini`, and `.cfg`.
+
+## Documentation
+
+- Read [wiki.md](./wiki.md) for the system architecture, request flow, backend/frontend component map, and llmSHAP analysis behavior.
+
 ## llmSHAP Notes
 
 The local `llmSHAP` README and tutorial show four moving parts:
@@ -59,8 +100,6 @@ make local-stop
 3. Upload one or more text/code files.
 4. Write the analysis prompt.
 5. Run the analysis and review prompt/file weights, statistics, AI output, and raw JSON.
-
-Supported files include `.py`, `.js`, `.ts`, `.tsx`, `.jsx`, `.md`, `.txt`, `.json`, `.yaml`, `.yml`, `.toml`, `.css`, `.html`, `.go`, `.rs`, `.rb`, `.java`, `.php`, `.sh`, `.sql`, `.ini`, and `.cfg`.
 
 ## API
 
