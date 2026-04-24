@@ -1,13 +1,18 @@
-.PHONY: docker-build docker-run docker-stop local-stop dev-stop backend-test
+.PHONY: docker-build docker-run docker-stop docker-refresh local-stop dev-stop backend-test
 
 docker-build:
 	docker-compose build
 
 docker-run:
-	docker-compose up
+	docker-compose up --remove-orphans
 
 docker-stop: local-stop
-	docker-compose down
+	docker-compose down --remove-orphans
+
+docker-refresh: local-stop
+	docker-compose down --volumes --remove-orphans
+	docker-compose build
+	docker-compose up --remove-orphans
 
 local-stop:
 	@if [ -f /tmp/ghost-test-catcher-backend.pid ]; then \

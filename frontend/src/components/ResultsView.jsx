@@ -1,4 +1,6 @@
 import { BarChart3, Braces, CheckCircle2, FileSearch } from "lucide-react";
+import ReactMarkdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 
 export function ResultsView({ result, loading, error }) {
   if (loading) {
@@ -75,7 +77,11 @@ export function ResultsView({ result, loading, error }) {
         <FileSearch size={18} aria-hidden="true" />
         <h3>AI output</h3>
       </div>
-      <pre className="aiOutput">{result.ai_output}</pre>
+      <article className="aiOutput markdownBody">
+        <ReactMarkdown remarkPlugins={[remarkGfm]} skipHtml>
+          {result.ai_output || ""}
+        </ReactMarkdown>
+      </article>
 
       <details className="rawJson">
         <summary>

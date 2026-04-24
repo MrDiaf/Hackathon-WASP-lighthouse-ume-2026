@@ -40,6 +40,12 @@ Stop:
 make docker-stop
 ```
 
+If frontend dependencies change and Docker still uses an old `node_modules` volume:
+
+```bash
+make docker-refresh
+```
+
 If you started the fallback local dev servers outside Docker, stop those with:
 
 ```bash
